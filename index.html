@@ -495,7 +495,7 @@ function problems(p) {
   if (p.groove_z + p.groove_w / 2 >= p.H - p.lens_h - 1) out.push('friso acima do topo do corpo');
   if (p.groove_z - p.groove_w / 2 <= p.lip_h + 1) out.push('friso abaixo da aba');
   if (p.lens_d > p.D) out.push('topo do corpo maior que o ombro');
-  if (p.em_cup_od > p.lens_d) out.push(`copo do emblema (Ø${p.em_cup_od}) maior que o topo do corpo (Ø${p.lens_d})`);
+  if (p.em_cup_od > p.lens_d + (embedDepth(p) > 0 ? 0 : 3)) out.push(`emblema (Ø${p.em_cup_od}) bem maior que o topo do corpo (Ø${p.lens_d})`);  // sem rebaixo ele assenta por cima e pode passar um pouco da borda
   if (p.disc_d > p.em_cup_od) out.push('área visível maior que o copo');
   if (p.bore_d >= p.bottom_d) out.push('furo maior que a base');
   if (p.bore_h >= p.H - p.lens_h) out.push('furo atravessa o topo');
