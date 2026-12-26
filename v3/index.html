@@ -4235,7 +4235,7 @@ function knobProfile(opt={}){
 }
 function kpTop(pts){return pts[pts.length-1][0]}
 // ---------- manopla oca: cavidade de revolução com parede w, maciço em volta da rosca e funis até os furos ----------
-function hollowCS(M,kp){
+function hollowCS(M,kp,forSTL=false){
   if(!P.mho)return null;
   // tudo no corte inteiro (espelhado), para o eixo não virar parede; no fim fica só o lado r ≥ 0
   const w=P.mhw,Rb=kp.RH+P.mhb,DH=kp.DH,zbf=DH+P.mhc,rh=P.mhd/2,junk=[],k=o=>(junk.push(o),o);
@@ -4262,7 +4262,8 @@ function hollowCS(M,kp){
     if(Rfb>rh+0.3){const bot=[[Rfb,zbf+0.3]];for(let i=0;i<=16;i++){const r=Rfb-(Rfb-rh)*i/16,u=(r-rh)/(Rfb-rh);bot.push([r,zbf-hfb*(1-u)*(1-u)])}
       cav=k(cav.add(k(poly([...bot,...bot.slice().reverse().map(([r,z])=>[-r,z])]).intersect(inner))))}
     cav=k(cav.add(sq(-rh,DH-0.2,rh,zbf+0.3)));
-    const res=cav.intersect(sq(0,-50,60,200));
+    // para ver/medir: corta os furos na superfície da manopla; para o STL os furos passam um pouco além, para atravessar limpo
+    const res=forSTL?cav.intersect(sq(0,-50,60,200)):k(cav.intersect(O)).intersect(sq(0,-50,60,200));
     junk.forEach(o=>{try{o.delete()}catch(e){}});return res;
   }catch(e){console.error(e);junk.forEach(o=>{try{o.delete()}catch(_){}});return null}
 }
@@ -4362,7 +4363,7 @@ function fitView(){if(!ready)return;const kp=knobProfile();
  else{controls.target.set(0,1.5,0);fit();controls.update();render()}}
 async function knobSTL(){const M=await manifold(),kp=knobProfile();const cs=new M.CrossSection([kp.pts.map(([r,z])=>[Math.max(r,0),z])],'EvenOdd');let m=cs.revolve(180);const junk=[cs,m];
   const tg=threadGeo(kp);if(tg){const mesh=new M.Mesh({numProp:3,vertProperties:tg.V,triVerts:tg.T});mesh.merge();const th=new M.Manifold(mesh);junk.push(th);m=m.add(th);junk.push(m)}
-  const hc=hollowCS(M,kp);if(hc){junk.push(hc);const hv=hc.revolve(180);junk.push(hv);m=m.subtract(hv);junk.push(m)}
+  const hc=hollowCS(M,kp,true);if(hc){junk.push(hc);const hv=hc.revolve(180);junk.push(hv);m=m.subtract(hv);junk.push(m)}
   const b=stlOf(m);junk.forEach(o=>{try{o.delete()}catch(e){}});return b}
 function knobCSV(){return 'raio_mm,altura_mm\n'+knobProfile().pts.map(p=>p[0].toFixed(4)+','+p[1].toFixed(4)).join('\n')}
 /* ---------- relevo real (mesma geometria do STL) ---------- */
