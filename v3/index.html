@@ -3969,7 +3969,7 @@ const SPEC = [
   ['Lente (frente lisa até a borda)', [['D','Diâmetro total',32,42,0.1],['H','Espessura no centro',1.5,6.0,0.05],['pf','Forma da frente: mais redonda ↔ mais chata',0,1,0.01],['ae','Ângulo da frente na borda (°)',15,90,1]]],
   ['Rebaixos da arte (verso)', [['pp','Profundidade do preto',0,0.8,0.01],['pv','Profundidade do vermelho',0,0.8,0.01],['pa','Ângulo das paredes (°)',45,90,1],['vk','Largura dos vãos (×, 1 = original)',1,1.5,0.01]]],
   ['Aro (relevo no verso, pintado metalizado)', [['Dw','Diâmetro onde começa o aro',24,38,0.1],['zp','Altura do platô da arte',0,1.5,0.05],['zt','Altura do topo do aro',0.3,3.0,0.05],['rb','Raio do topo arredondado',0,1.2,0.05],['ai','Ângulo da face interna (°)',15,89,1],['ir','Face interna: 0 = reta no ângulo · acima de 0 = curva do platô até o topo (maior = mais cheia)',0,1,0.01],['ao','Ângulo da face externa (°)',10,89,1],['jb','Junção com a borda: 0 = aba plana, 1 = aro desce até a borda',0,1,0.01],['js','Onde a curva começa no topo arredondado: 0 = no topo, 1 = na lateral',0,1,0.01],['jq','Quina no início da curva: 0 = emenda suave, 1 = linha marcada',0,1,0.01],['jc','Curvatura da junção (do topo do aro à borda): −1 = para dentro, 0 = reta, 1 = para fora',-1,1,0.05]]],
-  ['Borda do corpo (barreira para a tinta branca)', [['lh','Altura da borda, saindo do verso',-0.4,0.5,0.02],['lw','Largura da borda',0,1.5,0.05],['lb','Lado da borda que encosta no aro: 0 = quina · 1 = arredondado até o aro',0,1,0.01],['la','Lado da borda voltado para a arte: 0 = 90° com o platô · 1 = arredondado',0,1,0.01],['lc','Curva do lado da arte: −1 = para dentro, 0 = reta, 1 = para fora',-1,1,0.05]]],
+  ['Borda do corpo (barreira para a tinta branca)', [['lh','Altura da borda, saindo do verso',-0.4,0.5,0.02],['lw','Largura da borda na base (do platô até o aro)',0,1.5,0.05],['lc','Curva da borda: −1 = para dentro, 0 = reta, 1 = para fora',-1,1,0.05]]],
   ['Manopla: corpo e assento', [['mH','Altura sem emblema',40,60,0.1],['mD','Diâmetro máximo',38,54,0.1],['mZm','Subir ou descer a parte mais larga',-8,8,0.1],['mRt','Raio da borda de cima (0 = emblema rente)',0,4,0.1],['mZb','Ombro: quina do assento (menor = mais arredondado)',0.5,15,0.1],['mDs','Ø do assento, se o encaixe automático estiver desligado',24,44,0.1]]],
   ['Manopla: base, furo e friso', [['mDb','Diâmetro da base',18,30,0.1],['mHb','Altura da base',0,8,0.1],['mcb','Arredondamento da borda da base',0,1.5,0.1],['mkb','Suavidade base → corpo',0.1,2,0.05],['mth','Rosca no furo (Corcel/Belina: M12 × 1,5)','bool'],['mtd','Rosca: diâmetro nominal',8,16,0.5],['mtp','Rosca: passo',0.75,2,0.05],['mtl','Rosca: comprimento a partir da entrada',3,40,0.5],['mtc','Rosca: folga de impressão (no diâmetro)',0,0.8,0.05],['mDh','Diâmetro do furo, se não tiver rosca',0,18,0.05],['mPh','Profundidade do furo',0,40,0.5],['mch','Chanfro da entrada do furo',0,1.5,0.1],['mfol','Folga de impressão no furo (+Ø)',0,0.6,0.05],['mZf','Friso: altura a partir da base',10,48,0.1],['mWf','Friso: largura',0,2,0.05],['mPf','Friso: profundidade (0 = sem friso)',0,1,0.05]]],
   ['Manopla oca', [['mho','Manopla oca (economiza resina e evita trincas)','bool'],['mhs','Parte de baixo maciça até o topo da rosca (sem oco em volta)','bool'],['mhw','Parede',1.5,5,0.1],['mhb','Parede maciça em volta da rosca',2,8,0.1],['mhc','Maciço acima do fim da rosca',1.5,8,0.1],['mhd','Furos de dreno: diâmetro',1.5,5,0.1],['mhf','Funil até os furos: raio',2,12,0.1]]],
@@ -4019,7 +4019,7 @@ document.getElementById('copy').onclick=async()=>{
 - Espessura no centro: ${P.H}
 - Frente lisa até a borda (sem lateral reta): forma ${P.pf}, ângulo na borda ${P.ae}°
 - Rebaixos: preto ${P.pp}, vermelho ${P.pv}, paredes a ${P.pa}°, largura dos vãos ×${P.vk} (+${vo().toFixed(3)} mm por lado)
-- Borda do corpo (barreira de tinta): sai ${P.lh} do verso, largura ${P.lw}${P.la>0?`, lado da arte arredondado ${P.la} (curva ${P.lc})`:''}${P.lb>0?`, lado do aro arredondado ${P.lb}`:''}
+- Borda do corpo (barreira de tinta): sai ${P.lh} do verso, largura ${P.lw}${P.lw>0?`, encosta no aro, curva ${P.lc}`:''}
 - Aro (relevo no verso): começa em Ø ${P.Dw}; platô da arte a ${P.zp}; topo do aro a ${P.zt} com raio ${P.rb}; face interna ${P.ai}°${P.ir>0?` (curva ${P.ir})`:''}, face externa ${P.ao}°, junção com a borda ${P.jb} (início ${P.js}, quina ${P.jq}, curvatura ${P.jc})
   (alturas medidas a partir do verso)
 - Impressão: inclinação ${P.pt}°, giro ${P.ps}°, aba de sacrifício ${P.fa}° × ${P.fw} mm × ${P.ft} mm, ${P.sl} mm acima do raft, suportes a cada ${P.sn}° com ponta Ø ${P.sd}
@@ -4060,21 +4060,28 @@ function profile(){
   const ti=Math.tan(P.ai*Math.PI/180), to=Math.tan(P.ao*Math.PI/180);
   let warn='';
   const Rf=R;
-  const r1=rw+(zt-rb-zp)/ti, cx=r1+rb, cz=zt-rb, r3=cx+rb, r2=r3+cz/to;
   const lw=Math.min(P.lw,rw-1), lh=P.lh, back=[[0,zp]];
+  const LIP=lw>0.01&&Math.abs(lh)>0.001, z0=LIP?zp-lh:zp, cz=zt-rb, aSt=Math.PI;
+  // o aro fica onde sempre ficou (calculado a partir do platô); a borda de tinta termina no pé dele
+  const r1=rw+(cz-zp)/ti, cx=r1+rb, r3=cx+rb, r2=r3+cz/to, rA=Math.min(rw,r1);
   let iBot=-1,iRw=-1;
-  if(lw>0.01&&Math.abs(lh)>0.001){back.push([rw-lw,zp]);for(let i=1;i<16;i++){const a=Math.PI*(1-i/16);back.push([rw-lw/2+lw/2*Math.cos(a),zp-lh*Math.sin(a)]);if(i===8)iBot=back.length-1}}
+  // borda de tinta: sai do platô (a "largura" é a base dela) e desce em curva até encostar no aro, onde fica a parte mais saliente
+  if(LIP){const S=[rA-lw,zp],A=[rA,z0],d=A[0]-S[0],h=A[1]-S[1],k=Math.max(-1,Math.min(1,P.lc)),lerp=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
+    // −1: côncava (sai deitada do platô); 0: reta; 1: convexa (desce logo e chega deitada no aro)
+    const C1c=[S[0]+d*0.5,S[1]],C2c=[A[0]-d*0.3,A[1]],C1s=lerp(S,A,1/3),C2s=lerp(S,A,2/3),C1v=[S[0]+d*0.12,S[1]+h*0.6],C2v=[A[0]-d*0.5,A[1]];
+    const C1=k<0?lerp(C1s,C1c,-k):lerp(C1s,C1v,k),C2=k<0?lerp(C2s,C2c,-k):lerp(C2s,C2v,k);back.push(S);
+    for(let i=1;i<=20;i++){const t=i/20,a=(1-t)**3,b=3*(1-t)**2*t,c=3*(1-t)*t*t,e=t**3;back.push([a*S[0]+b*C1[0]+c*C2[0]+e*A[0],a*S[1]+b*C1[1]+c*C2[1]+e*A[1]])}}
   const JB=P.jb>0.001, aS=JB?Math.PI/2*(1-Math.max(0,Math.min(1,P.js))):0;
   iRw=back.length;
   if(P.ir>0.001){
     // face interna arredondada: sai do platô deitada e chega deitada no topo do aro, numa curva só
-    const f=0.15+0.55*P.ir,dx=cx-rw,Q1=[rw+dx*f,zp],Q2=[cx-dx*f,zt];back.push([rw,zp]);
-    for(let i=1;i<=24;i++){const t=i/24,a=(1-t)**3,b=3*(1-t)**2*t,c=3*(1-t)*t*t,e=t**3;back.push([a*rw+b*Q1[0]+c*Q2[0]+e*cx,a*zp+b*Q1[1]+c*Q2[1]+e*zt])}
+    const r0=LIP?rA:rw,f=0.15+0.55*P.ir,dx=cx-r0,Q1=[r0+dx*f,z0],Q2=[cx-dx*f,zt];if(!LIP)back.push([rw,zp]);
+    for(let i=1;i<=24;i++){const t=i/24,a=(1-t)**3,b=3*(1-t)**2*t,c=3*(1-t)*t*t,e=t**3;back.push([a*r0+b*Q1[0]+c*Q2[0]+e*cx,a*z0+b*Q1[1]+c*Q2[1]+e*zt])}
     const nB=Math.max(1,Math.round(16*(Math.PI/2-aS)/Math.PI));if(aS<Math.PI/2-1e-6)for(let i=1;i<=nB;i++){const a=Math.PI/2-(Math.PI/2-aS)*i/nB;back.push([cx+rb*Math.cos(a),cz+rb*Math.sin(a)])}
   }else{
-    back.push([rw,zp],[r1,cz]);
-    const nA=Math.max(2,Math.round(16*(Math.PI-aS)/Math.PI));
-    for(let i=1;i<=nA;i++){const a=Math.PI-(Math.PI-aS)*i/nA;back.push([cx+rb*Math.cos(a),cz+rb*Math.sin(a)])}
+    if(!LIP)back.push([rw,zp]);if(Math.hypot(r1-back[back.length-1][0],cz-back[back.length-1][1])>1e-4)back.push([r1,cz]);
+    const nA=Math.max(2,Math.round(16*(aSt-aS)/Math.PI));
+    for(let i=1;i<=nA;i++){const a=aSt-(aSt-aS)*i/nA;back.push([cx+rb*Math.cos(a),cz+rb*Math.sin(a)])}
   }
   const sR=cx+rb*Math.cos(aS), sZ=cz+rb*Math.sin(aS), rTop=JB?sR:r3;
   if(P.lh>P.zp){warn='A borda sai mais que o platô: ela passaria do plano do verso. Diminua a altura da borda ou aumente a altura do platô.'}
@@ -4570,7 +4577,7 @@ function printLayout(M,res,pr,mode,keep){
   // pontos de contato: aba do verso (z=0), aba de sacrifício, lábio da tinta
   const pts=[], ra=Math.min((pr.r2+R)/2,R-0.25), rf=R+P.fw*0.47;
   for(let a=0;a<360;a+=P.sn){const onF=P.fa>0&&P.fw>0&&inArc(a),r=onF?rf:ra;pts.push([r*Math.cos(a*D2R),r*Math.sin(a*D2R),onF?0:pr.backZ(ra)])}
-  if(pr.lw>0.05&&pr.lh>0){const rl=pr.rw-pr.lw/2,zl=pr.zp-pr.lh;for(let a=0;a<360;a+=30)pts.push([rl*Math.cos(a*D2R),rl*Math.sin(a*D2R),zl])}
+  if(pr.lw>0.05&&pr.lh>0){const rl=pr.rw-Math.min(0.1,pr.lw/3),zl=pr.zp-pr.lh;for(let a=0;a<360;a+=30)pts.push([rl*Math.cos(a*D2R),rl*Math.sin(a*D2R),zl])}
   const n=rotP([0,0,-1]), H=bb.max[2]-bb.min[2];
   const P3=pts.map(p=>{const q=rotP(p);return [q[0]+dx,q[1]+dy,q[2]+dz]}).filter(q=>q[2]<lift+H*0.55);
   const seg=(a,b,r1,r2,fn=16)=>{const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],L=Math.hypot(...d);const th=Math.acos(Math.max(-1,Math.min(1,d[2]/L)))/D2R,ph=Math.atan2(d[1],d[0])/D2R;return keep(keep(keep(Manifold.cylinder(L,r1,r2,fn)).rotate([0,th,ph])).translate(a))};
