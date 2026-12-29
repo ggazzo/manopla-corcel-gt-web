@@ -4064,13 +4064,13 @@ function profile(){
   const LIP=lw>0.01&&Math.abs(lh)>0.001, z0=LIP?zp-lh:zp, cz=zt-rb, aSt=Math.PI;
   // o aro fica onde sempre ficou (calculado a partir do platô); a borda de tinta termina no pé dele
   const r1=rw+(cz-zp)/ti, cx=r1+rb, r3=cx+rb, r2=r3+cz/to, rA=Math.min(rw,r1);
-  let iBot=-1,iRw=-1;
+  let iBot=-1,iRw=-1,ramp=null;
   // borda de tinta: sai do platô (a "largura" é a base dela) e desce em curva até encostar no aro, onde fica a parte mais saliente
   if(LIP){const S=[rA-lw,zp],A=[rA,z0],d=A[0]-S[0],h=A[1]-S[1],k=-Math.max(-1,Math.min(1,P.lc)),lerp=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
     // −1: côncava (sai deitada do platô); 0: reta; 1: convexa (desce logo e chega deitada no aro)
     const C1c=[S[0],S[1]+h*0.552],C2c=[A[0]-d*0.552,A[1]],C1s=lerp(S,A,1/3),C2s=lerp(S,A,2/3),C1v=[S[0]+d*0.552,S[1]],C2v=[A[0],A[1]-h*0.552];
     const C1=k<0?lerp(C1s,C1c,-k):lerp(C1s,C1v,k),C2=k<0?lerp(C2s,C2c,-k):lerp(C2s,C2v,k);back.push(S);
-    for(let i=1;i<=20;i++){const t=i/20,a=(1-t)**3,b=3*(1-t)**2*t,c=3*(1-t)*t*t,e=t**3;back.push([a*S[0]+b*C1[0]+c*C2[0]+e*A[0],a*S[1]+b*C1[1]+c*C2[1]+e*A[1]])}}
+    for(let i=1;i<=20;i++){const t=i/20,a=(1-t)**3,b=3*(1-t)**2*t,c=3*(1-t)*t*t,e=t**3;back.push([a*S[0]+b*C1[0]+c*C2[0]+e*A[0],a*S[1]+b*C1[1]+c*C2[1]+e*A[1]])}ramp=back.slice(-21).map(q=>q.slice())}
   const JB=P.jb>0.001, aS=JB?Math.PI/2*(1-Math.max(0,Math.min(1,P.js))):0;
   iRw=back.length;
   if(P.ir>0.001){
@@ -4136,7 +4136,7 @@ function profile(){
   document.getElementById('warn').textContent=warn;
   const rE=Math.min(JB?r2+P.jb*(R-r2):r2,R);
   const backZ=r=>{for(let i=1;i<back.length;i++){const [a,za]=back[i-1],[b,zb]=back[i];if(r>=a&&r<=b)return za+(zb-za)*(r-a)/Math.max(b-a,1e-9)}return 0};
-  return {pts:back.concat(front),R,rw,zp,nb:nRing,ra:rw-Math.max(lw,0),nbk:back.length,r2:rE,lw,lh,backZ};
+  return {pts:back.concat(front),ramp,R,rw,zp,nb:nRing,ra:rw-Math.max(lw,0),nbk:back.length,r2:rE,lw,lh,backZ};
 }
 
 /* ---------- corte 2D ---------- */
@@ -4556,6 +4556,16 @@ function buildSolid(M,pr,keep,seg=256){
   const blk=keep(blk0.intersect(clip));
   let res=lens;
   if(P.pv>0)res=keep(res.subtract(pocket(red,P.pv)));
+  // faixas seguem a rampa da borda de tinta até o pé do aro, com a mesma profundidade
+  if(P.pv>0&&pr.ramp){
+    const rp=pr.ramp, n=rp.length, up=[], dn=[];
+    for(let i=0;i<n;i++){up.push([rp[i][0],rp[i][1]+P.pv]);dn.push([rp[i][0],rp[i][1]-0.3])}
+    const r0=Math.max(0.5,rp[0][0]-0.2), poly=[[r0,zp-0.3]].concat(dn,up.reverse(),[[r0,zp+P.pv]]);
+    const band=keep(keep(new CrossSection([poly])).revolve(seg));
+    const redAll=keep(new CrossSection(STRIPES.map(([a,b])=>[[a-o,-25],[b+o,-25],[b+o,25],[a-o,25]])));
+    const bar=keep(keep(redAll.extrude(zp+P.pv+3)).translate(0,0,-2));
+    res=keep(res.subtract(keep(band.intersect(bar))));
+  }
   if(P.pp>0)res=keep(res.subtract(pocket(blk,P.pp)));
   return res;
 }
