@@ -4193,10 +4193,14 @@ function render(){if(ready)renderer.render(scene,camera)}
 function clear(){while(group.children.length){const o=group.children.pop();o.geometry&&o.geometry.dispose();o.material&&o.material.dispose()}}
 function lathe(pts,mat,seg=180){const g=new THREE.LatheGeometry(pts.map(([r,z])=>new THREE.Vector2(Math.max(r,0.0001),z)),seg,cut()?Math.PI/2:0,cut()?Math.PI:Math.PI*2);return new THREE.Mesh(g,mat)}
 const cut=()=>document.getElementById('mCorte').getAttribute('aria-pressed')==='true';
-function artDisc(r,y,m){
-  const g=new THREE.CircleGeometry(r,128,0,cut()?Math.PI:Math.PI*2);
+function artDisc(r,y,m,ramp){
+  // até o platô é plano; com a borda de tinta, a arte continua descendo pela rampa até o pé do aro
+  const rEnd=ramp&&ramp.length>1?ramp[ramp.length-1][0]-0.02:r, zb=ramp?ramp[0][1]:0;
+  const g=new THREE.RingGeometry(0,rEnd,128,ramp?160:1,0,cut()?Math.PI:Math.PI*2);
   const uv=g.attributes.uv,pos=g.attributes.position;
-  for(let i=0;i<pos.count;i++){uv.setXY(i,pos.getX(i)/38.2+0.5,pos.getY(i)/38.2+0.5)}
+  const zAt=q=>{if(!ramp||q<=ramp[0][0])return 0;for(let i=1;i<ramp.length;i++){const a=ramp[i-1],b=ramp[i];if(q<=b[0]){const t=(q-a[0])/Math.max(1e-9,b[0]-a[0]);return a[1]+(b[1]-a[1])*t-zb}}return ramp[ramp.length-1][1]-zb};
+  for(let i=0;i<pos.count;i++){const x=pos.getX(i),yy=pos.getY(i);uv.setXY(i,x/38.2+0.5,yy/38.2+0.5);pos.setZ(i,zAt(Math.hypot(x,yy)))}
+  g.computeVertexNormals();
   const mesh=new THREE.Mesh(g,m);mesh.rotation.x=-Math.PI/2;mesh.position.y=y;return mesh;
 }
 // lente transparente, mas visível: tom azulado, reflexo e brilho de borda (fresnel)
@@ -4211,12 +4215,12 @@ function rebuild(){
   const metal=r=>new THREE.MeshStandardMaterial({color:0xdcdde2,metalness:1,roughness:r,envMap:env,envMapIntensity:1.1,side:THREE.DoubleSide});
   if(pronto){
     group.add(lathe(pr.pts,glassMat()));
-    group.add(artDisc(pr.ra,pr.zp-0.02,new THREE.MeshStandardMaterial({map:artTex,roughness:0.7,side:THREE.DoubleSide})));
+    group.add(artDisc(pr.ra,pr.zp-0.02,new THREE.MeshStandardMaterial({map:artTex,roughness:0.7,side:THREE.DoubleSide}),pr.ramp));
     const ring=pr.pts.slice(1,pr.nb).filter(([r])=>r>=pr.rw-1e-6);
     if(ring.length>1)group.add(lathe(ring.map(([r,z])=>[r,z-0.02]),new THREE.MeshStandardMaterial({color:0xa7abb1,metalness:0.85,roughness:0.32,envMap:env,envMapIntensity:1.0,side:THREE.DoubleSide})));
   }else{
     group.add(lathe(pr.pts,new THREE.MeshStandardMaterial({color:0xc89d5c,roughness:0.38,metalness:0,envMap:env,envMapIntensity:0.45,side:THREE.DoubleSide})));
-    group.add(artDisc(pr.ra-0.05,pr.zp-0.004,new THREE.MeshStandardMaterial({color:0xc89d5c,roughness:0.5,bumpMap:bumpTex,bumpScale:0.9*Math.max(P.pp,0.02)/0.3,envMap:env,envMapIntensity:0.5,side:THREE.DoubleSide})));
+    group.add(artDisc(pr.ra-0.05,pr.zp-0.004,new THREE.MeshStandardMaterial({color:0xc89d5c,roughness:0.5,bumpMap:bumpTex,bumpScale:0.9*Math.max(P.pp,0.02)/0.3,envMap:env,envMapIntensity:0.5,side:THREE.DoubleSide}),pr.ramp&&pr.ramp.map(([r,z])=>[r,z+0.016])));
   }
   if(cut()){
     const sh=new THREE.Shape();const pts=pr.pts.map(([r,z])=>[r,z]);
@@ -4556,16 +4560,17 @@ function buildSolid(M,pr,keep,seg=256){
   const blk=keep(blk0.intersect(clip));
   let res=lens;
   if(P.pv>0)res=keep(res.subtract(pocket(red,P.pv)));
-  // faixas seguem a rampa da borda de tinta até o pé do aro, com a mesma profundidade
-  if(P.pv>0&&pr.ramp){
-    const rp=pr.ramp, n=rp.length, up=[], dn=[];
-    for(let i=0;i<n;i++){up.push([rp[i][0],rp[i][1]+P.pv]);dn.push([rp[i][0],rp[i][1]-0.3])}
-    const r0=Math.max(0.5,rp[0][0]-0.2), poly=[[r0,zp-0.3]].concat(dn,up.reverse(),[[r0,zp+P.pv]]);
+  // faixas e letras seguem a rampa da borda de tinta até o pé do aro, com a mesma profundidade
+  const rampCut=(cs,d)=>{
+    const rp=pr.ramp, up=[], dn=[];
+    for(const q of rp){up.push([q[0],q[1]+d]);dn.push([q[0],q[1]-0.3])}
+    const r0=Math.max(0.5,rp[0][0]-0.2), poly=[[r0,zp-0.3]].concat(dn,up.reverse(),[[r0,zp+d]]);
     const band=keep(keep(new CrossSection([poly])).revolve(seg));
-    const redAll=keep(new CrossSection(STRIPES.map(([a,b])=>[[a-o,-25],[b+o,-25],[b+o,25],[a-o,25]])));
-    const bar=keep(keep(redAll.extrude(zp+P.pv+3)).translate(0,0,-2));
-    res=keep(res.subtract(keep(band.intersect(bar))));
-  }
+    const bar=keep(keep(cs.extrude(zp+d+3)).translate(0,0,-2));
+    return keep(band.intersect(bar));
+  };
+  if(P.pv>0&&pr.ramp)res=keep(res.subtract(rampCut(keep(new CrossSection(STRIPES.map(([a,b])=>[[a-o,-25],[b+o,-25],[b+o,25],[a-o,25]]))),P.pv)));
+  if(P.pp>0&&pr.ramp)res=keep(res.subtract(rampCut(blk0,P.pp)));
   if(P.pp>0)res=keep(res.subtract(pocket(blk,P.pp)));
   return res;
 }
@@ -4638,7 +4643,7 @@ document.getElementById('dlP').onclick=()=>doDL('dlP','dlmsg2','print','emblema_
 document.getElementById('dlK').onclick=()=>doDL('dlK','dlmsg3','knob','manopla_corcel_gt.stl');
 document.getElementById('dlC').onclick=()=>doDL('dlC','dlmsg3','csv','manopla_perfil.csv');
 document.getElementById('dlS').onclick=()=>doDL('dlS','dlmsg2','sup','emblema_corcel_gt_com_suportes.stl');
-window.__buildSTL=buildSTL;window.__knobSTL=knobSTL;window.__kp=()=>({k:knobProfile().pts,l:profile().pts,f:knobProfile().floor});window.__cav=()=>{const kp=knobProfile();const c=hollowCS(_M,kp);const r=c?c.toPolygons():null;return JSON.stringify(r.map(p=>p.filter(([x,y])=>x<7&&y>15&&y<30)))};
+window.__view=()=>({camera,controls,rebuild});window.__buildSTL=buildSTL;window.__knobSTL=knobSTL;window.__kp=()=>({k:knobProfile().pts,l:profile().pts,f:knobProfile().floor});window.__cav=()=>{const kp=knobProfile();const c=hollowCS(_M,kp);const r=c?c.toPolygons():null;return JSON.stringify(r.map(p=>p.filter(([x,y])=>x<7&&y>15&&y<30)))};
 try{const t=JSON.parse(localStorage.getItem('lente_tabs')||'null');if(t){lastTab[0]=t.t[0];lastTab[1]=t.t[1];showSec(t.s|0,false)}else showSec(0,false)}catch(e){showSec(0,false)}
 sync();rebuild();init3d();if(curSec===1)setMont(true);manifold().then(()=>rebuild()).catch(()=>{});
 }
