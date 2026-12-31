@@ -4436,6 +4436,15 @@ function drawKnob(kp,pr){
   (kp.cav?kp.cav.map(p=>`<polygon points="${p.map(([r,z])=>X(r).toFixed(1)+','+Y(z).toFixed(1)).join(' ')}" fill="var(--panel)" stroke="var(--mut)" stroke-width="1"/><polygon points="${p.map(([r,z])=>X(-r).toFixed(1)+','+Y(z).toFixed(1)).join(' ')}" fill="var(--panel)" stroke="var(--mut)" stroke-width="1"/>`).join(''):'')+
   (()=>{const tg=threadGeo(kp);if(!tg)return '';let out='';for(const sg of [1,-1]){let d='';for(let z=tg.z0+(sg<0?tg.p/2:0);z<=tg.z1;z+=tg.p){const a=[[tg.Rw-0.06,z-tg.wb/2],[tg.Rc,z-tg.wc/2],[tg.Rc,z+tg.wc/2],[tg.Rw-0.06,z+tg.wb/2]];d+=`<polygon points="${a.map(([r,zz])=>X(sg*r).toFixed(1)+','+Y(zz).toFixed(1)).join(' ')}"/>`}out+=d}return `<g fill="var(--ink)" fill-opacity=".55">${out}</g><text x="${X(0)}" y="${Y(tg.z1)-6}" font-size="12" text-anchor="middle" fill="var(--mut)">M${P.mtd}×${P.mtp}</text>`})()+
   `<polygon points="${lens}" fill="#e8d2a8" fill-opacity=".85" stroke="#555" stroke-width="1"/><text x="${X(0)}" y="${Y(top)-6}" font-size="12" text-anchor="middle" fill="var(--mut)">lente Ø${P.D} × ${P.H}</text>`+
+  (persF&&showPh?(()=>{ // medidas usadas na correção de perspectiva
+    const col='#11a36a',dim=(r,z,t,dy)=>`<line x1="${X(-r)}" x2="${X(r)}" y1="${Y(z)}" y2="${Y(z)}" stroke="${col}" stroke-width="1.6" marker-start="url(#pa)" marker-end="url(#pa)"/><text x="${X(0)}" y="${Y(z)+dy}" font-size="12" font-weight="600" text-anchor="middle" fill="${col}" paint-order="stroke" stroke="var(--bg)" stroke-width="3">${t}</text>`;
+    const xr=X(P.mD/2+6),zb=ZS,zt=P.mH;
+    return `<defs><marker id="pa" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9z" fill="${col}"/></marker></defs>`+
+      dim(kp.topFlat/2,zt,`topo Ø ${(+kp.topFlat).toFixed(1)}`,-8)+dim(P.mDb/2,zb,`base Ø ${P.mDb}`,16)+
+      dim(P.mD/2,kp.zm,`Ø máx ${P.mD}`,16)+
+      `<line x1="${xr}" x2="${xr}" y1="${Y(zb)}" y2="${Y(zt)}" stroke="${col}" stroke-width="1.6" marker-start="url(#pa)" marker-end="url(#pa)"/><text x="${xr+6}" y="${(Y(zb)+Y(zt))/2}" font-size="12" font-weight="600" fill="${col}" paint-order="stroke" stroke="var(--bg)" stroke-width="3">altura ${(zt-zb).toFixed(1)}</text>`+
+      `<text x="${xr+6}" y="${(Y(zb)+Y(zt))/2+16}" font-size="11" fill="${col}">(${P.mH} − base ${(+zb).toFixed(1)})</text>`;
+  })():'')+
   `<line x1="${X(-P.mD/2-3)}" x2="${X(P.mD/2+3)}" y1="${Y(kp.zm)}" y2="${Y(kp.zm)}" stroke="#2f7dff" stroke-dasharray="2 3"/><text x="${X(-P.mD/2-3)}" y="${Y(kp.zm)-5}" font-size="12" fill="#2f7dff">Ø máx a ${kp.zm.toFixed(1)} mm</text>`+
   (P.mPf>0?`<line x1="${X(-P.mD/2-3)}" x2="${X(P.mD/2+3)}" y1="${Y(P.mZf)}" y2="${Y(P.mZf)}" stroke="var(--mut)" stroke-dasharray="3 4"/><text x="${X(P.mD/2+3)}" y="${Y(P.mZf)-5}" font-size="12" text-anchor="end" fill="var(--mut)">friso ${P.mZf} mm</text>`:'');
  const vol=kvolume(kp.pts)/1000,w=kp.wall,gap=kp.topFlat-P.D;
