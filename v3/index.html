@@ -4390,6 +4390,21 @@ function cmpRun(){
   msg.textContent=`Contorno recortado: ${R.length} linhas · escala ${sx.toFixed(2)} px/mm na largura e ${sy.toFixed(2)} na altura${mode==='both'?` (a foto está ${((sy/sx-1)*100).toFixed(0)}% esticada na vertical, efeito da câmera)`:''}. Se pegou sombra ou fundo, ajuste o retângulo ou a sensibilidade.`;
 }
 function kvolume(pts){let a=0,cr=0;const n=pts.length;for(let i=0;i<n;i++){const [x0,y0]=pts[i],[x1,y1]=pts[(i+1)%n],c=x0*y1-x1*y0;a+=c;cr+=(x0+x1)*c}a/=2;cr/=(6*a);return Math.abs(2*Math.PI*cr*a)}
+// foto com a perspectiva corrigida (canvas, guardada em cache pelo fator usado)
+const PHW={img:null,key:'',url:''};
+function warpPhoto(f,c){
+  if(!f)return PHOTO.src;
+  if(!PHW.img){PHW.img=new Image();PHW.img.onload=()=>{PHW.key='';try{drawKnob(knobProfile(),profile())}catch(e){}};PHW.img.src=PHOTO.src}
+  const im=PHW.img;if(!im.complete||!im.naturalWidth)return PHOTO.src;
+  const key=[0.2,0.4,0.6,0.8,0.95,1].map(z=>f(z).toFixed(4)).join(',')+'|'+c.Y0+','+c.Y1;
+  if(key===PHW.key)return PHW.url;
+  const w=im.naturalWidth,h=im.naturalHeight,cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  const g=cv.getContext('2d');g.fillStyle='#d8d6cf';g.fillRect(0,0,w,h);
+  const sx=(c.x1-c.x0)/w,sy=(c.y1-c.y0)/h,cxi=(c.cx-c.x0)/sx;
+  for(let y=0;y<h;y++){const yo=c.y0+(y+0.5)*sy,zn=(c.Y1-yo)/(c.Y1-c.Y0),k=f(zn);
+    g.drawImage(im,0,y,w,1,cxi-cxi*k,y,w*k,1)}
+  PHW.key=key;PHW.url=cv.toDataURL('image/jpeg',0.9);return PHW.url;
+}
 function drawKnob(kp,pr){
  const svg=document.getElementById('ksvg');if(document.getElementById('knobSec').hidden)return;
  if(kp.cav===undefined)kp.cav=hollowInfo(kp);
@@ -4400,19 +4415,22 @@ function drawKnob(kp,pr){
  const xr=[-P.mD/2-4,P.mD/2+4],yr=[-3,Math.max(top,showPh?pz(c.y0):0)+3];const s=Math.min((W-2*pad)/(xr[1]-xr[0]),(Hh-2*pad)/(yr[1]-yr[0]));
  const X=x=>W/2+x*s,Y=y=>Hh-pad-(y-yr[0])*s;
  const scale=P.mD/2,ZS=kp.ZS,BH=P.mH-ZS;
- let ph=SHAPE.photo;
+ let ph=SHAPE.photo, persF=null;
  if($('cPers').checked){ // a câmera vê o topo de cima: abre o contorno acima do Ø máx até bater com o assento (lente medida)
   const av=p=>(p[1]-p[0])/2;let im=0;ph.forEach((p,i)=>{if(av(p)>av(ph[im]))im=i});
   const zt=ph[0][2],zx=ph[im][2],zb=ph[ph.length-1][2],ft=(kp.topFlat/2)/(av(ph[0])*scale),fb=(P.mDb/2)/(av(ph[ph.length-1])*scale);
   // acima do Ø máx abre até a lente; abaixo, até a base medida
-  ph=ph.map(p=>{let f;if(p[2]>=zx){const u=(p[2]-zx)/(zt-zx);f=1+(ft-1)*u*u}else{const u=(zx-p[2])/(zx-zb);f=1+(fb-1)*u*u}return [p[0]*f,p[1]*f,p[2]]})}
+  persF=zn=>{if(zn>=zx){const u=Math.min(1,(zn-zx)/(zt-zx));return 1+(ft-1)*u*u}const u=Math.min(1,(zx-zn)/(zx-zb));return 1+(fb-1)*u*u};
+  ph=ph.map(p=>{const f=persF(p[2]);return [p[0]*f,p[1]*f,p[2]]})}
+ // a própria foto também é corrigida: cada linha é esticada na horizontal pelo mesmo fator do contorno
+ const phSrc=showPh?warpPhoto(persF,c):PHOTO.src;
  const L=ph.map(p=>`${X(p[0]*scale).toFixed(1)},${Y(ZS+p[2]*BH).toFixed(1)}`).join(' '),R=ph.map(p=>`${X(p[1]*scale).toFixed(1)},${Y(ZS+p[2]*BH).toFixed(1)}`).join(' ');
  const mir=a=>[...a,...a.slice().reverse().map(([r,z])=>[-r,z])];
  const poly=mir(kp.pts).map(([r,z])=>`${X(r).toFixed(1)},${Y(z).toFixed(1)}`).join(' ');
  const lens=mir(pr.pts).map(([r,z])=>`${X(r).toFixed(1)},${Y(kp.floor+z).toFixed(1)}`).join(' ');
  const grid=[];for(let z=0;z<=top+1;z+=10)grid.push(`<line x1="${pad}" x2="${W-pad}" y1="${Y(z)}" y2="${Y(z)}" stroke="var(--line)"/><text x="${pad-6}" y="${Y(z)+4}" font-size="12" text-anchor="end" fill="var(--mut)">${z}</text>`);
  svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);
- const img=showPh?`<image href="${PHOTO.src}" x="${X(px(c.x0))}" y="${Y(pz(c.y0))}" width="${(px(c.x1)-px(c.x0))*s}" height="${(pz(c.y0)-pz(c.y1))*s}" preserveAspectRatio="none" opacity="${$('rPh').value}"/>`:'';
+ const img=showPh?`<image href="${phSrc}" x="${X(px(c.x0))}" y="${Y(pz(c.y0))}" width="${(px(c.x1)-px(c.x0))*s}" height="${(pz(c.y0)-pz(c.y1))*s}" preserveAspectRatio="none" opacity="${$('rPh').value}"/>`:'';
  svg.innerHTML=grid.join('')+`<polygon points="${poly}" fill="${showPh?'none':'var(--bg)'}" stroke="var(--ink)" stroke-width="1.5"/>`+img+(showPh?`<polygon points="${poly}" fill="none" stroke="#2f7dff" stroke-width="1.5"/>`:'')+
   (band?`<polyline points="${L}" fill="none" stroke="#ff4a1c" stroke-opacity=".45" stroke-width="6" stroke-linejoin="round"/><polyline points="${R}" fill="none" stroke="#ff4a1c" stroke-opacity=".45" stroke-width="6" stroke-linejoin="round"/>`:'')+
   (kp.cav?kp.cav.map(p=>`<polygon points="${p.map(([r,z])=>X(r).toFixed(1)+','+Y(z).toFixed(1)).join(' ')}" fill="var(--panel)" stroke="var(--mut)" stroke-width="1"/><polygon points="${p.map(([r,z])=>X(-r).toFixed(1)+','+Y(z).toFixed(1)).join(' ')}" fill="var(--panel)" stroke="var(--mut)" stroke-width="1"/>`).join(''):'')+
